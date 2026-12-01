@@ -133,10 +133,30 @@ TOTAL_STEPS=$((4 + STEP_OFFSET))
 # Create virtual environment
 STEP=$((1 + STEP_OFFSET))
 echo -e "\n${YELLOW}[$STEP/$TOTAL_STEPS]${NC} Creating virtual environment..."
-if [[ -d "$INSTALL_DIR/.venv" ]]; then
+if [[ -x "$INSTALL_DIR/.venv/bin/pip" ]]; then
     echo -e "  Virtual environment already exists, skipping..."
 else
-    python3 -m venv "$INSTALL_DIR/.venv"
+    if ! VENV_OUTPUT=$(python3 -m venv "$INSTALL_DIR/.venv" 2>&1); then
+        printf '%s\n' "$VENV_OUTPUT" >&2
+        if [[ "$VENV_OUTPUT" != *"because ensurepip is not"* ]] || ! command -v apt-get >/dev/null; then
+            exit 1
+        fi
+
+        VENV_PACKAGE="python${PYTHON_VERSION%.*}-venv"
+        if [[ "$SKIP_CONFIRM" != "yes" ]]; then
+            read -r -p "  Install $VENV_PACKAGE with APT? [y/N] " REPLY || REPLY=""
+            if [[ ! "$REPLY" =~ ^[Yy]$ ]]; then
+                exit 1
+            fi
+        fi
+
+        if (( EUID == 0 )); then
+            apt-get install -y "$VENV_PACKAGE"
+        else
+            sudo apt-get install -y "$VENV_PACKAGE"
+        fi
+        python3 -m venv "$INSTALL_DIR/.venv"
+    fi
     echo -e "  ${GREEN}Created${NC} $INSTALL_DIR/.venv"
 fi
 
