@@ -89,7 +89,8 @@ def test_custom_commands_appear_in_help_and_completion(tmp_path):
     ).splitlines()
 
     assert set(help_commands) == commands
-    assert set(suggestions) == commands | {"git", "util", "media", "config", "models", "prompt", "upgrade", "help"}
+    root_commands = {"git", "util", "media", "config", "models", "prompt", "upgrade", "completion", "help"}
+    assert set(suggestions) == commands | root_commands
 
 
 @pytest.mark.parametrize("command", ["kubectl", "../scripts/git-prune", "passgenerator"])

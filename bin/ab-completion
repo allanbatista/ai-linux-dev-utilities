@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    printf '%s\n' 'Usage: ab completion install <bash|zsh>'
+}
+
+case "${1:-}" in
+    ""|help|-h|--help)
+        usage
+        exit 0
+        ;;
+esac
+
+if [[ "$#" -ne 2 || "$1" != install ]]; then
+    usage >&2
+    exit 2
+fi
+
+if [[ -z "${HOME:-}" ]]; then
+    printf '%s\n' 'Error: HOME is required to install shell completion' >&2
+    exit 1
+fi
+
+shell_name="$2"
+case "$shell_name" in
+    bash) rc_file="$HOME/.bashrc" ;;
+    zsh) rc_file="${ZDOTDIR:-$HOME}/.zshrc" ;;
+    *)
+        usage >&2
+        exit 2
+        ;;
+esac
+
+script_dir="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
+completion_file="${script_dir%/*}/completions/ab.bash-completion"
+if [[ ! -f "$completion_file" || ! -r "$completion_file" ]]; then
+    printf 'Error: cannot read completion script at %s\n' "$completion_file" >&2
+    exit 1
+fi
+
+if [[ -e "$rc_file" || -L "$rc_file" ]]; then
+    if [[ ! -f "$rc_file" || ! -r "$rc_file" || ! -w "$rc_file" ]]; then
+        printf 'Error: expected a readable and writable configuration file at %s\n' "$rc_file" >&2
+        exit 1
+    fi
+fi
+
+completion_relative_path=".local/share/bash-completion/completions/ab"
+completion_link="$HOME/$completion_relative_path"
+completion_dir="${completion_link%/*}"
+source_path="\$HOME/$completion_relative_path"
+source_line="source \"$source_path\""
+load_line="[[ ! -r \"$source_path\" ]] || $source_line"
+
+mkdir -p -- "$completion_dir" "${rc_file%/*}"
+exec {lock_fd}<"$completion_dir"
+flock -x "$lock_fd"
+
+if [[ ! "$completion_link" -ef "$completion_file" ]]; then
+    ln -sT -- "$completion_file" "$completion_link"
+fi
+
+if [[ -f "$rc_file" ]] && grep -Fqx -e "$load_line" -e "$source_line" -- "$rc_file"; then
+    printf 'Shell completion already configured in %s\n' "$rc_file"
+else
+    printf '\n# ab shell completion\n%s\n' "$load_line" >> "$rc_file"
+    printf 'Installed shell completion in %s\n' "$rc_file"
+fi
+printf 'Open a new %s session to use completion.\n' "$shell_name"

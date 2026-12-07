@@ -41,6 +41,7 @@ show_help() {
     echo "  config            Manage configuration"
     echo "  models            List available LLM models"
     echo "  upgrade           Update this ab installation"
+    echo "  completion        Install shell completion"
     echo ""
     echo "Custom commands:"
     printf '  %s\n' "${CUSTOM_COMMANDS[@]}"
@@ -73,7 +74,7 @@ case "$COMMAND" in
     git|util|media)
         exec "$SCRIPT_DIR/ab-$COMMAND" "$@"
         ;;
-    prompt|config|models|upgrade)
+    prompt|config|models|upgrade|completion)
         exec "$SCRIPT_DIR/ab-$COMMAND" "$@"
         ;;
     --list-custom-commands)

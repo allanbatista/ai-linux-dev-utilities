@@ -32,6 +32,17 @@ cd ai-linux-dev-utilities
 
 O script cria o ambiente virtual, instala dependências, oferece o link em `/usr/local/bin/ab` e a conclusão para Bash.
 
+#### Ativar autocomplete no terminal
+
+Em uma instalação por script ou clone, use o comando para seu shell. A configuração usa `flock`, do pacote util-linux.
+
+```bash
+ab completion install bash
+ab completion install zsh
+```
+
+Abra um novo terminal e digite `ab`, espaço e Tab duas vezes. A instalação registra o carregamento em `~/.bashrc` ou no `.zshrc` de `${ZDOTDIR:-$HOME}` e usa o mesmo arquivo de autocomplete nos dois shells.
+
 ### Snap e Flatpak
 
 Os pacotes são anexos das [GitHub Releases](https://github.com/allanbatista/ai-linux-dev-utilities/releases), não do Snap Store nem do Flathub. Baixe o asset da versão desejada antes de instalar.
@@ -102,6 +113,7 @@ ab <categoria|comando> [argumentos]
 | `ab config` | Lê e altera a configuração local |
 | `ab models` | Lista e consulta modelos disponíveis no OpenRouter |
 | `ab upgrade` | Atualiza uma instalação feita por script/fonte |
+| `ab completion install <bash\|zsh>` | Ativa o autocomplete no shell escolhido |
 | `ab git` | Automação de Git com IA |
 | `ab util` | Explicação, geração de scripts e senhas |
 | `ab media` | Extração de áudio e transcrição |

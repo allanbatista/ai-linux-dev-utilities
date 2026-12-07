@@ -1,12 +1,21 @@
-# Bash completion for ab command
-# Source this file or copy to /etc/bash_completion.d/ab
+# Autocomplete do ab para Bash e Zsh
+# Carregue este arquivo ou copie para /etc/bash_completion.d/ab.
+
+if [[ -n "${ZSH_VERSION:-}" && -z "${BASH_VERSION:-}" ]]; then
+    if ! command -v compdef >/dev/null 2>&1; then
+        autoload -Uz compinit
+        compinit || return
+    fi
+    autoload -Uz bashcompinit
+    bashcompinit || return
+fi
 
 _ab_completions() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
     local prev="${COMP_WORDS[COMP_CWORD-1]}"
 
     # Categories and level 1 commands
-    local level1="git util media prompt config models upgrade help"
+    local level1="git util media prompt config models upgrade completion help"
 
     # Commands by category
     local git_commands="auto-commit pr-description rewrite-history help"
@@ -65,6 +74,20 @@ _ab_completions() {
     # Root command: upgrade
     if [ "$category" = "upgrade" ]; then
         COMPREPLY=($(compgen -W "$upgrade_opts" -- "$cur"))
+        return 0
+    fi
+
+    if [ "$category" = "completion" ]; then
+        local choices="" choice
+        if [ "$COMP_CWORD" -eq 2 ]; then
+            choices="install --help"
+        elif [ "$COMP_CWORD" -eq 3 ] && [ "${COMP_WORDS[2]}" = "install" ]; then
+            choices="bash zsh"
+        fi
+        COMPREPLY=()
+        while IFS= read -r choice; do
+            COMPREPLY+=("$choice")
+        done < <(compgen -W "$choices" -- "$cur")
         return 0
     fi
 
