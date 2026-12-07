@@ -28,6 +28,10 @@ _ab_completions() {
 
     # Level 1: categories and root commands
     if [ "$COMP_CWORD" -eq 1 ]; then
+        local custom_commands
+        if custom_commands="$(command "${COMP_WORDS[0]}" --list-custom-commands 2>/dev/null)"; then
+            level1+=" $custom_commands"
+        fi
         COMPREPLY=($(compgen -W "$level1" -- "$cur"))
         return 0
     fi

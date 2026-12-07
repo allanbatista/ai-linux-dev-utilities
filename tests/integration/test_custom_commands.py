@@ -9,9 +9,12 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[2]
+AB = ROOT / "bin" / "ab"
 SCRIPTS = ROOT / "scripts"
+COMPLETION = ROOT / "completions" / "ab.bash-completion"
 
 
+@pytest.mark.parametrize("entry_point", ["ab", "symlink"])
 @pytest.mark.parametrize(
     ("command", "args", "status", "expected"),
     [
@@ -31,20 +34,31 @@ SCRIPTS = ROOT / "scripts"
         ("open-design-mcp", [], 1, "Open Design CLI is not built"),
         ("rm-node-modules", ["--help"], 0, "Uso: rm-node-modules"),
         ("rmworktree", ["--help"], 2, "Uso: rmworktree"),
+        ("update-open-design", [], 128, "missing repository"),
         ("video_to_whatsapp", [], 1, "Uso: video_to_whatsapp"),
     ],
 )
-def test_commands_launch_through_symlinks(tmp_path, command, args, status, expected):
+def test_commands_launch_from_both_entry_points(tmp_path, command, args, status, expected, entry_point):
     links = tmp_path / "command links"
     links.mkdir()
-    for script in SCRIPTS.iterdir():
-        if script.is_file():
-            (links / script.name).symlink_to(script)
+    if entry_point == "ab":
+        launcher = links / "ab"
+        launcher.symlink_to(AB)
+        invocation = [str(launcher), command, *args]
+    else:
+        for script in SCRIPTS.iterdir():
+            if script.is_file():
+                (links / script.name).symlink_to(script)
+        invocation = [str(links / command), *args]
 
     result = subprocess.run(
-        [str(links / command), *args],
+        invocation,
         cwd=tmp_path,
-        env={**os.environ, "OPEN_DESIGN_REPO": str(tmp_path / "missing repository")},
+        env={
+            **os.environ,
+            "OPEN_DESIGN_REPO": str(tmp_path / "missing repository"),
+            "OPEN_DESIGN_DATA_DIR": str(tmp_path / "data"),
+        },
         capture_output=True,
         text=True,
         timeout=10,
@@ -52,6 +66,49 @@ def test_commands_launch_through_symlinks(tmp_path, command, args, status, expec
 
     assert result.returncode == status, result.stderr
     assert expected in result.stdout + result.stderr
+
+
+def test_custom_commands_appear_in_help_and_completion(tmp_path):
+    commands = {script.name for script in SCRIPTS.iterdir() if script.is_file()} - {"passgenerator"}
+    (tmp_path / "ab").symlink_to(AB)
+    env = {**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"}
+
+    help_output = subprocess.check_output(["ab", "help"], cwd=tmp_path, env=env, text=True, timeout=10)
+    help_commands = help_output.split("Custom commands:\n", 1)[1].split("\n\n", 1)[0].split()
+
+    completion_script = (
+        'source "$1"\n'
+        'COMP_WORDS=(ab "")\n'
+        'COMP_CWORD=1\n'
+        '_ab_completions\n'
+        'printf "%s\\n" "${COMPREPLY[@]}"\n'
+    )
+    suggestions = subprocess.check_output(
+        ["bash", "-c", completion_script, "completion", str(COMPLETION)],
+        cwd=tmp_path, env=env, text=True, timeout=10,
+    ).splitlines()
+
+    assert set(help_commands) == commands
+    assert set(suggestions) == commands | {"git", "util", "media", "config", "models", "prompt", "upgrade", "help"}
+
+
+@pytest.mark.parametrize("command", ["kubectl", "../scripts/git-prune", "passgenerator"])
+def test_ab_rejects_unregistered_commands(tmp_path, command):
+    kubectl = tmp_path / "kubectl"
+    kubectl.write_text("#!/bin/sh\nexit 77\n", encoding="utf-8")
+    kubectl.chmod(0o755)
+
+    result = subprocess.run(
+        [str(AB), command, "--help"],
+        cwd=tmp_path,
+        env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+
+    assert result.returncode == 1
+    assert f"unknown command '{command}'" in result.stdout
 
 
 @pytest.mark.parametrize(
@@ -130,7 +187,7 @@ def test_docker_cleanup_uses_external_docker_command(tmp_path):
     log = tmp_path / "docker.log"
 
     subprocess.run(
-        [str(SCRIPTS / "docker-clean.sh")],
+        [str(AB), "docker-clean.sh"],
         env={**os.environ, "PATH": f"{tmp_path}:/usr/bin:/bin", "TEST_CALL_LOG": str(log)},
         capture_output=True,
         text=True,

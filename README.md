@@ -93,7 +93,7 @@ Modelos automáticos para `auto-commit`, `pr-description` e `rewrite-history`:
 ## Comandos
 
 ```text
-ab <git|util|media|prompt|config|models|upgrade> [argumentos]
+ab <categoria|comando> [argumentos]
 ```
 
 | Comando | Uso |
@@ -106,7 +106,7 @@ ab <git|util|media|prompt|config|models|upgrade> [argumentos]
 | `ab util` | Explicação, geração de scripts e senhas |
 | `ab media` | Extração de áudio e transcrição |
 
-Use `ab <categoria> help` ou `ab <categoria> <comando> --help` para a referência completa de cada comando.
+Use `ab help` para listar os comandos. Para detalhes, consulte `ab <categoria> help` ou `ab <categoria> <comando> --help`.
 
 ### Prompt e modelos
 
@@ -202,25 +202,22 @@ ab util passgenerator 16 --no-punct
 
 ### Comandos personalizados
 
-Os comandos independentes ficam em [`scripts/`](scripts/) e são executados diretamente pelo nome:
+Execute os comandos personalizados com `ab <comando> [argumentos]`.
 
 | Finalidade | Comandos |
 | --- | --- |
-| Git e worktrees | `git-cleanup`, `git-prune`, `gh-loc-chart`, `mkworktree`, `rmworktree` |
-| Arquivos e mídia | `avi-to-mp4`, `video_to_whatsapp`, `image-normalizer`, `img-remove-croma`, `rm-node-modules` |
-| Serviços locais | `httpserver`, `kill-service-by-ports`, `docker-clean.sh` |
-| Graphify | `graphify-project-setup`, `graphify-project-sync`, `graphify-update-and-commit` |
-| Open Design | `open-design`, `open-design-mcp`, `update-open-design` |
-
-Para disponibilizá-los no terminal a partir deste checkout:
+| Git e worktrees | `ab git-cleanup`, `ab git-prune`, `ab gh-loc-chart`, `ab mkworktree`, `ab rmworktree` |
+| Arquivos e mídia | `ab avi-to-mp4`, `ab video_to_whatsapp`, `ab image-normalizer`, `ab img-remove-croma`, `ab rm-node-modules` |
+| Serviços locais | `ab httpserver`, `ab kill-service-by-ports`, `ab docker-clean.sh` |
+| Graphify | `ab graphify-project-setup`, `ab graphify-project-sync`, `ab graphify-update-and-commit` |
+| Open Design | `ab open-design`, `ab open-design-mcp`, `ab update-open-design` |
 
 ```bash
-export PATH="$PWD/scripts:$PATH"
-avi-to-mp4 --help
-httpserver --help
+ab avi-to-mp4 video.avi
+ab httpserver ./public --port 8080
 ```
 
-Cada comando mantém seus pré-requisitos: `ffmpeg` para vídeo, `gh` autenticado e `jq` para `gh-loc-chart`, Docker para limpeza e as instalações correspondentes para Graphify e Open Design. `docker-clean.sh` executa a limpeza imediatamente, incluindo volumes.
+Os comandos de vídeo requerem `ffmpeg`. O `ab gh-loc-chart` requer `gh` autenticado e `jq`. Os comandos Graphify e Open Design usam as instalações correspondentes. O `ab docker-clean.sh` usa Docker e executa a limpeza imediatamente, incluindo volumes.
 
 ### Mídia
 

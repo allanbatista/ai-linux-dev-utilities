@@ -3,7 +3,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-TARGET="$ROOT_DIR/scripts/gh-loc-chart"
+AB="$ROOT_DIR/bin/ab"
 TODAY="$(date -u +%Y-%m-%d)"
 YESTERDAY="$(date -u -d '1 day ago' +%Y-%m-%d)"
 FAKE_DIR=""
@@ -286,7 +286,7 @@ run_cli() {
         FAKE_YESTERDAY="$YESTERDAY" \
         FORCE_COLOR="${FORCE_COLOR:-}" \
         NO_COLOR="${NO_COLOR:-}" \
-        "$TARGET" "$@" >"$out_file" 2>&1
+        "$AB" gh-loc-chart "$@" >"$out_file" 2>&1
     status=$?
     set -e
     RUN_STATUS="$status"
@@ -306,7 +306,7 @@ run_cli_color() {
         FAKE_TODAY="$TODAY" \
         FAKE_YESTERDAY="$YESTERDAY" \
         FORCE_COLOR=1 \
-        "$TARGET" "$@" >"$out_file" 2>&1
+        "$AB" gh-loc-chart "$@" >"$out_file" 2>&1
     status=$?
     set -e
     RUN_STATUS="$status"
@@ -416,7 +416,7 @@ test_invalid_days() {
 }
 
 main() {
-    [ -x "$TARGET" ] || fail "missing executable: $TARGET"
+    [ -x "$AB" ] || fail "missing executable: $AB"
     make_fake_gh
     trap 'rm -rf "$FAKE_DIR"' EXIT
 
